@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BURNALDA — апгрейдер</title>
+<style>
+:root{--bg:#0d0f17;--card:#161a26;--line:#262c3f;--tx:#e8ebf5;--mut:#8089a6;--win:#27e38a;--lose:#ff4d5e;--acc:#7c5cff;--wheel-off:#1d2233;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef0f7;--card:#fff;--line:#d9ddeb;--tx:#171a27;--mut:#666f8c;--wheel-off:#e2e6f3;color-scheme:light}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:22px;letter-spacing:2px;background:linear-gradient(90deg,#ff7a3d,#ff4d5e,#7c5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:700}
+.bal small{color:var(--mut);font-weight:500;margin-left:4px}
+main{max-width:980px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){main{grid-template-columns:300px 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+input[type=number]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:11px;font-size:17px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:9px;padding:8px 11px;font-weight:600}
+button:hover{border-color:var(--acc)}
+.go{width:100%;margin-top:14px;padding:15px;font-size:18px;font-weight:900;letter-spacing:1px;border:0;background:linear-gradient(90deg,#ff7a3d,#ff4d5e);color:#fff;border-radius:12px}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mut);font-size:14px}
+.stat b{color:var(--tx)}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;min-height:430px}
+.wrap{position:relative;width:min(340px,80vw);aspect-ratio:1}
+.wheel{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 6px var(--line),0 0 40px rgba(124,92,255,.25)}
+.hub{position:absolute;inset:17%;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2}
+.hub .p{font-size:clamp(28px,9vw,44px);font-weight:900}
+.hub .m{color:var(--mut);font-weight:700}
+.wheel::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#0007 0 .6deg,transparent .6deg 5deg)}
+.arm{position:absolute;inset:0;z-index:3;transition:transform 5s cubic-bezier(.12,.7,.1,1);pointer-events:none}
+.arm i{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 2px 4px #0008)}
+.arm b{position:absolute;left:calc(50% - 2px);top:16px;width:4px;height:calc(50% - 16px);background:linear-gradient(#fff,transparent);opacity:.7;border-radius:2px}
+.hist{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:18px;min-height:28px}
+.chip{padding:4px 9px;border-radius:8px;font-size:12px;font-weight:700}
+.chip.w{background:#27e38a22;color:var(--win)}.chip.l{background:#ff4d5e22;color:var(--lose)}
+.res{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:5}
+.res .t{font-size:clamp(40px,12vw,72px);font-weight:900}
+.res .s{font-size:22px;font-weight:700}
+.res.win{background:radial-gradient(circle,#27e38a55,transparent 70%);color:var(--win);animation:pop 1.8s ease-out}
+.res.lose{background:radial-gradient(circle,#ff4d5e55,transparent 70%);color:var(--lose);animation:pop 1.8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.shake{animation:shake .6s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-14px) rotate(-1deg)}40%{transform:translateX(14px) rotate(1deg)}60%{transform:translateX(-9px)}80%{transform:translateX(9px)}}
+.glow{animation:glow 1.2s}
+@keyframes glow{0%,100%{box-shadow:none}40%{box-shadow:0 0 70px 10px #27e38a88 inset}}
+.flash{animation:flash .9s}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 80px 10px #ff4d5e99 inset}}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.note{color:var(--mut);font-size:12px;text-align:center;padding:10px 18px 24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BURNALDA</div>
+  <div style="display:flex;gap:8px;align-items:center"><button id="snd">🔊</button><div class="bal"><span id="bal">50.00</span><small>михаїлів</small></div></div>
+</header>
+<main>
+  <section class="card">
+    <h3>Ставка</h3>
+    <input type="number" id="bet" value="5" min="0.01" step="0.01">
+    <div class="row">
+      <button data-b="min">Мін</button><button data-b="half">½</button><button data-b="x2">×2</button><button data-b="max">Макс</button>
+    </div>
+    <h3 style="margin-top:20px">Шанс виграшу</h3>
+    <input type="number" id="chnum" value="50" min="1" max="65" step="0.5">
+    <input type="range" id="ch" min="1" max="65" step="0.5" value="50">
+    <div class="row">
+      <button data-c="10">10%</button><button data-c="25">25%</button><button data-c="50">50%</button><button data-c="60">60%</button><button data-c="65">65%</button>
+    </div>
+    <div class="stat"><span>Множник (комісія 5%)</span><b id="mul">x2.00</b></div>
+    <div class="stat"><span>Виграш</span><b id="pay">10.00</b></div>
+    <button class="go" id="go">АПГРЕЙД</button>
+    <button id="reset" style="width:100%;margin-top:10px">↺ Відновити баланс до 50 михаїлів</button>
+  </section>
+  <section class="card stage" id="stage">
+    <div class="wrap">
+      <div class="arm" id="arm"><i></i><b></b></div>
+      <div class="wheel" id="wheel"></div>
+      <div class="hub"><div class="p" id="hp">50%</div><div class="m" id="hm">x2.00</div></div>
+    </div>
+    <div class="hist" id="hist"></div><div class="note" id="st" style="padding:8px 0 0">Зроби першу спробу</div>
+    <canvas id="cv"></canvas>
+    <div class="res" id="res"><div class="t"></div><div class="s"></div></div>
+  </section>
+</main>
+<div class="note">Це гра з вигаданою валютою «михаїли». Реальних грошей тут немає.</div>
+<script>
+const $=id=>document.getElementById(id);
+let bal=50,rot=0,busy=false,hist=[],streak=0,best=0,snd=true,AC=null;
+function beep(f,d,t,v,delay){if(!snd)return;setTimeout(()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}},delay||0)}
+try{const s=localStorage.getItem('burnalda_bal');if(s!==null&&!isNaN(+s))bal=+s;}catch(e){}
+const fmt=n=>(Math.round(n*100)/100).toFixed(2);
+const chance=()=>Math.min(65,Math.max(1,+$('chnum').value||50));
+const bet=()=>Math.max(0,Math.round((+$('bet').value||0)*100)/100);
+function save(){try{localStorage.setItem('burnalda_bal',bal)}catch(e){}}
+function ui(){
+  const c=chance(),m=95/c;
+  $('bal').textContent=fmt(bal);
+  $('mul').textContent='x'+fmt(m);
+  $('pay').textContent=fmt(bet()*m);
+  $('hp').textContent=c+'%';$('hm').textContent='x'+fmt(m);
+  const w=c*3.6;
+  $('wheel').style.background=`conic-gradient(from 0deg,var(--win) 0 ${w}deg,var(--wheel-off) ${w}deg 360deg)`;
+  $('reset').disabled=busy;
+}
+function setChance(v){v=Math.min(65,Math.max(1,+v||50));$('chnum').value=v;$('ch').value=v;ui();}
+$('ch').oninput=e=>{if(!busy)setChance(e.target.value)};
+$('chnum').oninput=e=>{if(!busy){$('ch').value=chance();ui();}};
+$('bet').oninput=ui;
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(!busy)setChance(b.dataset.c)});
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.b,v=bet();
+  $('bet').value=k==='min'?0.01:k==='half'?fmt(v/2):k==='x2'?fmt(Math.min(v*2,bal)):fmt(bal);ui();});
+$('reset').onclick=()=>{bal=50;save();ui();};
+
+function play(){
+  if(busy)return;
+  const b=bet();
+  if(b<0.01||b>bal+1e-9){$('bet').style.borderColor='var(--lose)';setTimeout(()=>$('bet').style.borderColor='',600);return;}
+  busy=true;$('go').disabled=true;
+  const c=chance(),w=c*3.6,m=95/c;
+  bal=Math.round((bal-b)*100)/100;save();ui();
+  const win=Math.random()*100<c;
+  const a=win?w*(.06+Math.random()*.88):w+(360-w)*(.06+Math.random()*.88);
+  rot=Math.ceil(rot/360)*360+360*6+a;
+  $('arm').style.transform=`rotate(${rot}deg)`;
+  let lt=-1;(function tk(){if(!busy)return;const mt=new DOMMatrix(getComputedStyle($('arm')).transform);const g=Math.floor(((Math.atan2(mt.b,mt.a)*180/Math.PI+360)%360)/5);if(g!==lt){if(lt>=0)beep(700+(g%2)*100,.04,'square',.025);lt=g}requestAnimationFrame(tk)})();
+  setTimeout(()=>{
+    if(win){bal=Math.round((bal+b*m)*100)/100;}
+    save();finish(win,b,m);
+  },5100);
+}
+function finish(win,b,m){
+  const st=$('stage'),r=$('res');
+  r.className='res';void r.offsetWidth;
+  r.querySelector('.t').textContent=win?(m>=19?'ДЖЕКПОТ!':'ПЕРЕМОГА!'):'ПРОГРАШ';
+  r.querySelector('.s').textContent=win?`+${fmt(b*m)} михаїлів`:`−${fmt(b)} михаїлів`;
+  r.classList.add(win?'win':'lose');
+  st.classList.remove('shake','glow','flash');void st.offsetWidth;
+  st.classList.add(win?'glow':'shake');if(!win)st.classList.add('flash');
+  if(win)confetti();
+  hist.unshift({win,t:win?'+'+fmt(b*m-b):'−'+fmt(b)});hist=hist.slice(0,10);
+  $('hist').innerHTML=hist.map(h=>`<span class="chip ${h.win?'w':'l'}">${h.t}</span>`).join('');
+  streak=win?streak+1:0;if(win)best=Math.max(best,b*m-b);
+  $('st').textContent=(streak>=2?'🔥 серія: '+streak+' · ':'')+'найкращий виграш: '+fmt(best);
+  if(win)[523,659,784,1046].forEach((f,i)=>beep(f,.25,'triangle',.07,i*110));else{beep(220,.35,'sawtooth',.05);beep(110,.5,'sawtooth',.05,180)}
+  busy=false;$('go').disabled=false;ui();
+}
+$('go').onclick=play;
+$('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'🔊':'🔇'};
+
+const cv=$('cv'),cx=cv.getContext('2d');let ps=[],raf=0;
+function confetti(){
+  cv.width=cv.clientWidth;cv.height=cv.clientHeight;
+  const cols=['#27e38a','#7c5cff','#ffd23d','#ff7a3d','#fff'];
+  ps=Array.from({length:140},()=>({x:cv.width/2,y:cv.height/2,vx:(Math.random()-.5)*16,vy:-Math.random()*14-3,s:4+Math.random()*6,c:cols[Math.random()*5|0],r:Math.random()*6,l:100+Math.random()*60}));
+  cancelAnimationFrame(raf);
+  (function f(){
+    cx.clearRect(0,0,cv.width,cv.height);
+    ps=ps.filter(p=>p.l-->0);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.r+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.globalAlpha=Math.min(1,p.l/30);cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);cx.restore();});
+    if(ps.length)raf=requestAnimationFrame(f);else cx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+ui();
+</script>
+</body>
+</html>
